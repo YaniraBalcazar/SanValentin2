@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>¿Quieres ser mi San Valentín?</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      background: linear-gradient(135deg,#ffb6c1,#ffc0cb);
+      height: 100vh;
+      margin: 0;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      text-align:center;
+      overflow:hidden;
+    }
+
+    h1 {
+      color:#fff;
+      font-size:2.5rem;
+      text-shadow:2px 2px 4px rgba(0,0,0,.2);
+      margin-bottom:18px;
+    }
+
+    .foto {
+      width:220px;
+      height:220px;
+      object-fit:cover;
+      border-radius:50%;
+      border:4px solid #fff;
+      box-shadow:0 0 15px rgba(255,75,92,.6);
+      margin-bottom:24px;
+    }
+
+    .buttons {
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      gap:25px;
+      width:100%;
+      max-width:760px;
+      /* NO position relative aquí, lo manejamos con fixed para evitar offsets extraños */
+    }
+
+    .btn {
+      padding:14px 34px;
+      font-size:1.05rem;
+      border:none;
+      border-radius:25px;
+      cursor:pointer;
+      transition:transform .18s ease, background-color .18s ease;
+      box-shadow:0 4px 8px rgba(0,0,0,.15);
+      z-index:10;
+      display:inline-block; /* asegurar que sea visible en layout */
+      position:static;     /* mantenemos estático en el flujo hasta que se mueva */
+    }
+
+    #yesBtn { background:#ff4b5c; color:#fff; }
+    #yesBtn:hover { transform:scale(1.05); }
+
+    #noBtn {
+      background:#fff;
+      color:#ff4b5c;
+      border:2px solid #ff4b5c;
+    }
+    #noBtn:hover { transform:scale(1.03); background:#ffe4e9; }
+
+    .message {
+      margin-top:28px;
+      font-size:1.2rem;
+      color:#fff;
+      display:none;
+    }
+
+    .hearts {
+      position:fixed;
+      top:0; left:0;
+      width:100%; height:100%;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:0;
+    }
+
+    .heart {
+      position:absolute;
+      font-size:22px;
+      animation:float 5s linear infinite;
+    }
+
+    @keyframes float {
+      0% { transform:translateY(100vh) scale(.6); opacity:0 }
+      50% { opacity:1 }
+      100% { transform:translateY(-10vh) scale(1.1); opacity:0 }
+    }
+  </style>
+</head>
+<body>
+  <h1>¿Quieres ser mi San Valentín? 💖</h1>
+
+  <!-- Asegúrate que el nombre del archivo de imagen sea exactamente ese y sin permisos restringidos -->
+  <img src="paticho y yaya.PNG" alt="Nosotros 💕" class="foto">
+
+  <div class="buttons" id="buttonsContainer">
+    <button id="yesBtn" class="btn">Sí 💘</button>
+    <button id="noBtn" class="btn">No 💔</button>
+  </div>
+
+  <div class="message" id="message">¡Sabía que dirías que sí! 💞💞💞 Te amo mi precioso 💖</div>
+  <div class="hearts" id="hearts"></div>
+
+  <script>
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const message = document.getElementById('message');
+    const hearts = document.getElementById('hearts');
+
+    // Mostrar corazones y mensaje al hacer click en Sí
+    yesBtn.addEventListener('click', () => {
+      message.style.display = 'block';
+      createHearts();
+    });
+
+    // Helper: calcula si dos rects se solapan (true = overlap)
+    function rectsOverlap(r1, r2) {
+      return !(r2.left > r1.right || 
+               r2.right < r1.left || 
+               r2.top > r1.bottom ||
+               r2.bottom < r1.top);
+    }
+
+    // Mover el botón No a una posición aleatoria dentro del viewport evitando superposición con yesBtn
+    function moveNoBtnRandom() {
+      const padding = 12;
+      const btnW = noBtn.offsetWidth;
+      const btnH = noBtn.offsetHeight;
+      const yesRect = yesBtn.getBoundingClientRect();
+
+      const minX = padding;
+      const maxX = window.innerWidth - btnW - padding;
+      const minY = padding + 40; // evitar quedar detrás del título
+      const maxY = window.innerHeight - btnH - padding;
+
+      // intento varias veces hasta encontrar una posición que no se solape
+      let x, y, attempts = 0;
+      do {
+        x = Math.random() * (maxX - minX) + minX;
+        y = Math.random() * (maxY - minY) + minY;
+        const candidateRect = {
+          left: x,
+          top: y,
+          right: x + btnW,
+          bottom: y + btnH
+        };
+        if (!rectsOverlap(candidateRect, yesRect) || attempts > 20) break;
+        attempts++;
+      } while (attempts < 50);
+
+      // usar position fixed para moverlo respecto al viewport (más predecible)
+      noBtn.style.position = 'fixed';
+      noBtn.style.left = `${x}px`;
+      noBtn.style.top = `${y}px`;
+      noBtn.style.zIndex = 9999;
+      noBtn.style.transition = 'left .22s ease, top .22s ease';
+    }
+
+    // Solo al primer movimiento queremos que se "escape" — antes permanece junto al Sí
+    let movedOnce = false;
+
+    noBtn.addEventListener('mouseenter', (e) => {
+      // asegurar que el botón exista y tenga tamaño
+      if (noBtn.offsetWidth === 0 || noBtn.offsetHeight === 0) {
+        // si aún no se calculó el estilo, esperar un poco y reintentar
+        setTimeout(() => { moveNoBtnRandom(); }, 30);
+        return;
+      }
+      // mover cada vez que el mouse entra (puedes cambiar para mouseover si prefieres)
+      moveNoBtnRandom();
+      movedOnce = true;
+    });
+
+    // Si quieres que vuelva a su posición original tras X segundos, puedes descomentar lo siguiente:
+    /*
+    noBtn.addEventListener('mouseleave', () => {
+      setTimeout(() => {
+        // quitar fixed para que vuelva al flujo y quede junto al botón Sí
+        noBtn.style.position = 'static';
+        noBtn.style.left = '';
+        noBtn.style.top = '';
+      }, 3000); // vuelve después de 3s
+    });
+    */
+
+    // Corazones
+    function createHearts() {
+      for (let i = 0; i < 30; i++) {
+        const heart = document.createElement('div');
+        heart.className = 'heart';
+        heart.textContent = '❤️';
+        heart.style.left = Math.random() * 100 + 'vw';
+        heart.style.top = Math.random() * 100 + 'vh';
+        heart.style.animationDuration = (3 + Math.random() * 2) + 's';
+        hearts.appendChild(heart);
+        setTimeout(() => heart.remove(), 6000);
+      }
+    }
+
+    // Si redimensionas la ventana y el botón ya está movido, mantenlo dentro del viewport
+    window.addEventListener('resize', () => {
+      if (getComputedStyle(noBtn).position === 'fixed') {
+        const btnW = noBtn.offsetWidth, btnH = noBtn.offsetHeight;
+        let left = parseFloat(noBtn.style.left) || 0;
+        let top = parseFloat(noBtn.style.top) || 0;
+        const padding = 12;
+        const maxX = window.innerWidth - btnW - padding;
+        const maxY = window.innerHeight - btnH - padding;
+        if (left > maxX) left = maxX;
+        if (top > maxY) top = maxY;
+        noBtn.style.left = `${Math.max(padding, left)}px`;
+        noBtn.style.top = `${Math.max(padding + 40, top)}px`;
+      }
+    });
+  </script>
+</body>
+</html>
